@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <title>Schedule Generator</title>
   </head>
@@ -39,23 +41,23 @@
       <section class="col-span-2 p-8 bg-white rounded-lg shadow-lg">
         <h2 class="text-2xl font-bold text-gray-800 mb-4">Added Subjects</h2>
         <ul id="subjects-list" class="space-y-4">
-          <div class="subject-card bg-white p-4 rounded-lg shadow-md mb-4">
+          <div class="subject-card hidden bg-white p-4 rounded-lg shadow-md mb-4">
 
             <!-- Contenedor flex que organiza los dos bloques en fila -->
             <div class="flex justify-between items-center">
               <div class="flex items-center gap-4">
-                <h3 class="text-xl font-bold text-gray-800">${subjectName}</h3>
-                <span class="text-gray-500 font-medium">(${subjectCode})</span>
+                <h3 class="text-xl font-bold text-gray-800">Calculo Integral</h3>
+                <span class="text-gray-500 font-medium">MAC2312</span>
               </div>
 
               <div class="flex items-center gap-2">
-                <button id=delete-btn-${subjectCode} class="add-section bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700 transition">
+                <button id="add-section-btn" class="add-section bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700 transition">
                   Agregar Sección
                 </button>
                 <button class="delete-btn bg-red-600 text-white font-semibold py-2 px-2 rounded-lg hover:bg-red-700 transition">
                   Eliminar
                 </button>
-                <button id="dropdown-${subjectCode}" class="text-gray-500 hover:bg-gray-200 p-2 rounded-full transition">
+                <button id="dropdown-btn" class= "dropdown-btn text-gray-500 hover:bg-gray-200 p-2 rounded-full transition">
                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
                 </svg>
@@ -63,19 +65,30 @@
               </div>
             </div>
 
+            
+
             <!-- Contenido nuevo debajo, sin flex, para que quede en nueva fila -->
-             <div>
-              
-             </div>
-            <div class=" mt-4 flex justify-between items-center bg-gray-50 p-3 rounded-lg dark:bg-gray-600  ">
-                 <div class="text-sm font-medium text-gray-900 dark:text-white">
-                    <p>Lunes: 8:00 AM - 10:00 AM</p> 
-                  </div>
+            <div id="dropdown-card" class=" flex mt-4  flex-col rounded-lg bg-blue-100 p-3">
+              <div class="mt-2 flex justify-between items-center bg-gray-50 p-3 rounded-lg dark:bg-gray-600  ">
+                <div class="text-sm font-medium text-gray-900 dark:text-white">
+                  <p>Lunes: 8:00 AM - 10:00 AM</p> 
+                </div> 
+              </div>
+
+               <div class="mt-2 flex justify-between items-center bg-gray-50 p-3 rounded-lg dark:bg-gray-600  ">
+                <div class="text-sm font-medium text-gray-900 dark:text-white">
+                  <p>Lunes: 8:00 AM - 10:00 AM</p> 
+                </div> 
+              </div>
             </div>
+            
           </div>
 
         </ul>
       </section>
+      <div id="calendar" class="col-span-3 h-screen overflow-auto">
+        
+      </div>
     </main>
     <!--Main modal-->
     <div id="add-section-modal" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
@@ -111,14 +124,14 @@
                               <option value="Thursday">Thursday</option>
                               <option value="Friday">Friday</option>
                           </select>
-                      </div>
+                      </div>  
                       <div class="col-span-1 sm:col-span-1">
                           <label for="start-time" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Start Time</label>
-                          <input type="time" name="start-time" id="start-time" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500" placeholder="" required="">
+                          <input type="time" name="start-time" id="start-time" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500" placeholder="" >
                       </div>
                       <div class="col-span-1 sm:col-span-1">
                           <label for="end-time" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">End Time</label>
-                          <input type="time" name="end-time" id="end-time" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500" placeholder="" required="">
+                          <input type="time" name="end-time" id="end-time" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-600 dark:border-gray-500 dark:placeholder-gray-400 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500" placeholder="" >
                       </div>
                       <button type="button" id="add-block-btn" class="text-white col-span-3  bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800" >
                         Add Block
