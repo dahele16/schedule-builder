@@ -1,14 +1,18 @@
 
-
+let currentBlock = 0
 let subjects = []; 
+let newBlocks = [];
+let currentSectionBtn;
 
+
+const genScheduleBtn = document.getElementById('gen-schedule-btn')
 const subjectForm = document.getElementById("subject-form");
 const subjectNameInput = document.getElementById("subject-name");
 const subjectCodeInput = document.getElementById("subject-code");
 const subjectsList = document.getElementById("subjects-list"); // Este contenedor ya existe
 const addSectionModal = document.getElementById('add-section-modal');
 const addBlockBtn = document.getElementById('add-block-btn');
-
+const blocksContainer = document.getElementById('blocks-container')
 
 const closeModalBtn = document.getElementById('close-modal');
 const cancelBtn = document.getElementById('cancel-btn');
@@ -16,16 +20,83 @@ const addSectionForm = document.getElementById('add-section-form')
 const professorNameInput = document.getElementById('professor-name')
 const dropDownButton = document.getElementById('')
 
-var currentSectionBtn;
+
+function mapSubjectsForAPI(subjects) {
+  return subjects.map(subject => {
+    return {
+      name: subject.name,
+      code: subject.code,
+      sections: subject.sections.map((section, index) => {
+        return {
+          subject_code: subject.code,   // igual que el código de la materia
+          number: index,                // número de sección
+          meeting_blocks: section.blocks.map(block => {
+            
+            // convertir day a número (puedes hacer un map: Monday=0, Tuesday=1...)
+            const daysMap = {
+              "Monday": 0,
+              "Tuesday": 1,
+              "Wednesday": 2,
+              "Thursday": 3,
+              "Friday": 4,
+              "Saturday": 5,
+              "Sunday": 6
+            }
+
+            return {
+              begin: block.begin + ":00",
+              end: block.end + ":00",
+              day: daysMap[block.day] ?? 0
+            };
+          })
+        }
+      })
+    }
+  });
+}
 
 
-const dropDownCard =document.getElementById('dropdown-card')
+
+genScheduleBtn.addEventListener('click', function() {
+  const payload = mapSubjectsForAPI(subjects);
+
+  fetch('http://127.0.0.1:8000/schedules', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  })
+  .then(response => response.json())
+  .then(result => console.log('Resultado: ', result))
+  .catch(error => console.error("Error", error));
+});
+
+const dropDownCard = document.getElementById('dropdown-card')
 
 
 function closeModal() {
   addSectionModal.classList.remove('flex');
   addSectionModal.classList.add('hidden');
 }
+
+
+blocksContainer.addEventListener('click', function(event){
+  const clickedElement = event.target;
+  if (clickedElement.classList.contains('delete-block-btn')) {
+    console.log("entro a al if de buton borrar")
+    const blockCard = clickedElement.closest('.block-card')
+    console.log(`${blockCard}`)
+    if(blockCard){
+      const blockCardId = blockCard.id;
+      console.log("bloques")
+      console.log(newBlocks)
+      newBlocks = newBlocks.filter(block => block.id !== parseInt(blockCardId));
+      blockCard.remove();
+      console.log("bloques")
+      console.log(newBlocks)
+    }
+  } 
+});
+
 
 closeModalBtn.addEventListener('click', closeModal);
 cancelBtn.addEventListener('click', closeModal);
@@ -49,12 +120,32 @@ addSectionForm.addEventListener('submit', function(event) {
   sectionCard.className = 'section-card flex mt-4  flex-col rounded-lg bg-blue-100 p-3';
   const header = document.createElement('p')
   header.className = "font-bold text-lg mb-1";
-  header.textContent = `Section ${sectionNumber} - Professor: ${professorName}`;
+  header.textContent = `Section  - Professor: ${professorName}`;
   sectionCard.appendChild(header)
 
+  console.log(subjects)
+  let subjectCard = currentSectionBtn.closest('.subject-card');
+  const code = subjectCard.querySelector('span').textContent.replace(/[()]/g, '');
+  const subject = subjects.find(sub => sub.code === code)
+  console.log(subject)
+  if(!subject){
+    alert("No se encontro la materia")
+    return;
+  }
+
+
+   const section = {
+    professor: professorName,
+    blocks: [...newBlocks],
+  } 
+  
+  subject.sections.push(section);
+  console.log(subjects)
+
+  newBlocks = [];
   Array.from(blockCards).forEach(blockCard => {
     const blockText = blockCard.querySelector('div').textContent;
-    blockDiv = document.createElement('div');
+    let blockDiv = document.createElement('div');
     blockDiv.className = 'mt-2 flex justify-between items-center bg-gray-50 p-3 rounded-lg dark:bg-gray-600';
     blockDiv.innerHTML = `<div class="text-sm font-medium text-gray-900 dark:text-white"><p>${blockText}</p></div>`;
     sectionCard.appendChild(blockDiv);
@@ -62,7 +153,6 @@ addSectionForm.addEventListener('submit', function(event) {
   });
 
   
-  subjectCard = currentSectionBtn.closest('.subject-card');
   subjectCard.appendChild(sectionCard)
 
   professorNameInput.value = '';
@@ -118,10 +208,10 @@ function renderSubject(subject) {
       </div>
       <div class="flex items-center gap-2">
         <button id=delete-btn-${subject.code} class="add-section bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700 transition">
-          Agregar Sección
+          Add Section
         </button>
         <button class="delete-btn bg-red-600 text-white font-semibold py-2 px-2 rounded-lg hover:bg-red-700 transition">
-          Eliminar
+          Delete
         </button>
         <button id="dropdown-${subject.code}" class="text-gray-500 hover:bg-gray-200 p-2 rounded-full transition">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -161,14 +251,13 @@ subjectsList.addEventListener('click', function(event) {
   if (clickedElement.classList.contains('dropdown-btn')) {
     console.log("Click en el boton dropdown")
     const isHidden = dropDownCard.classList.contains('hidden');
-    console.log("oprimi el btono")
     if (isHidden) {
       dropDownCard.classList.add('flex')
       dropDownCard.classList.remove('hidden');
       // Opcional: gira la flecha hacia arriba cuando está abierto
       
     } else {
-      dropDownCard.classList.add('hidden')
+      dropDownCard.classList.add('hidden');
       dropDownCard.classList.remove('flex');
       // Flecha hacia abajo cuando está cerrado
       
@@ -176,17 +265,20 @@ subjectsList.addEventListener('click', function(event) {
 
   }
 
+  
+
 });
 
 
 
-
+//logica de agregar bloque
 
 addBlockBtn.addEventListener('click', function(event) {
 
+  
   event.preventDefault(); 
   
-  const day = document.getElementById('day-select').value
+  const blockDay = document.getElementById('day-select').value
   const startTime = document.getElementById('start-time').value
   const endTime = document.getElementById('end-time').value
 
@@ -200,20 +292,30 @@ addBlockBtn.addEventListener('click', function(event) {
   }
   
 
-  if (day && startTime && endTime) {
+  if (blockDay && startTime && endTime) {
     const blocksContainer = document.getElementById('blocks-container')
     const blockCard = document.createElement('div');
-    blockCard.className = "flex justify-between items-center bg-gray-50 p-3 rounded-lg dark:bg-gray-600"
+    blockCard.id = `${currentBlock}`
+    blockCard.className = "block-card flex justify-between items-center bg-gray-50 p-3 rounded-lg dark:bg-gray-600"
     blockCard.innerHTML = `
-    <div class="text-sm font-medium text-gray-900 dark:text-white">
-        ${day}: ${startTime} to ${endTime}
+      <div class="text-sm font-medium text-gray-900 dark:text-white">
+          ${blockDay}: ${startTime} to ${endTime}
       </div>
-  
-      <button type="button" class="text-gray-400 hover:text-red-500 transition-colors duration-200">
-          Delete
+    
+      <button type="button" class="delete-block-btn text-gray-400 hover:text-red-500 transition-colors duration-200">
+            Delete  
       </button>`
    
-      
+    //agregar el bloque 
+
+    newBlocks.push({
+      id: currentBlock,
+      day: blockDay,
+      begin: startTime,
+      end: endTime 
+    })
+
+    currentBlock = currentBlock + 1
     blocksContainer.appendChild(blockCard)
     console.log('Se hizo clic en el botón Add Block del modal!');
 
@@ -223,6 +325,9 @@ addBlockBtn.addEventListener('click', function(event) {
 
   } 
 });
+
+
+
 
 document.addEventListener('DOMContentLoaded', function() {
   var calendarEl = document.getElementById('calendar');
@@ -241,3 +346,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   calendar.render();
 });
+
+
+
+blocksContainer
