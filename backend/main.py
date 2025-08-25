@@ -1,7 +1,7 @@
 from fastapi import FastAPI
-from .models import Schedule, Subject
+from backend.models import Schedule, Subject, Block
 from fastapi.middleware.cors import CORSMiddleware 
-from .logic import generate_schedules
+from backend.logic import generate_schedules
 
 app = FastAPI()
 

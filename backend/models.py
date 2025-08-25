@@ -19,7 +19,7 @@ class Block(SQLModel):
     #}
 
     
-class Section(SQLModel):
+class Section(SQLModel):    
     subject_code: str
     number: int 
     meeting_blocks: list[Block]
@@ -28,8 +28,8 @@ class Section(SQLModel):
         for new_block in new_blocks:
             for existing_block in self.meeting_blocks:
                 if new_block.day == existing_block.day: 
-                    if ((new_block.begin > existing_block.begin and new_block.begin < existing_block.end) or
-                         (new_block.end > existing_block.begin and new_block.end < existing_block.end)):
+                    if ((new_block.begin >= existing_block.begin and new_block.begin < existing_block.end) or
+                         (new_block.end > existing_block.begin and new_block.end <= existing_block.end)):
                         print(f"Conflict in the day")
                         return True
         return False

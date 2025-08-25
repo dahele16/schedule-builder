@@ -1,3 +1,61 @@
+const baseDates = [
+  "2025-08-25", // Lunes
+  "2025-08-26", // Martes
+  "2025-08-27", // Miércoles
+  "2025-08-28", // Jueves
+  "2025-08-29", // Viernes
+  "2025-08-30", // Sábado
+  "2025-08-24"  // Domingo
+];
+
+const cssColors = [
+  "red",
+  "blue",
+  "green",
+  "yellow",
+  "orange",
+  "purple",
+  "pink",
+  "brown",
+  "black",
+  "white",
+  "gray",
+  "cyan",
+  "magenta",
+  "lime",
+  "teal",
+  "indigo",
+  "violet",
+  "gold",
+  "silver",
+  "beige",
+  "coral",
+  "crimson",
+  "chocolate",
+  "darkblue",
+  "darkgreen",
+  "darkred",
+  "darkorange",
+  "darkviolet",
+  "lightblue",
+  "lightgreen",
+  "lightpink",
+  "lightsalmon",
+  "lightseagreen",
+  "lightcoral",
+  "navy",
+  "olive",
+  "maroon",
+  "orchid",
+  "plum",
+  "salmon",
+  "skyblue",
+  "tomato",
+  "turquoise",
+  "wheat"
+];
+
+
 
 let currentBlock = 0
 let subjects = []; 
@@ -9,7 +67,7 @@ const genScheduleBtn = document.getElementById('gen-schedule-btn')
 const subjectForm = document.getElementById("subject-form");
 const subjectNameInput = document.getElementById("subject-name");
 const subjectCodeInput = document.getElementById("subject-code");
-const subjectsList = document.getElementById("subjects-list"); // Este contenedor ya existe
+const subjectsList = document.getElementById("subjects-list"); 
 const addSectionModal = document.getElementById('add-section-modal');
 const addBlockBtn = document.getElementById('add-block-btn');
 const blocksContainer = document.getElementById('blocks-container')
@@ -56,6 +114,53 @@ function mapSubjectsForAPI(subjects) {
 }
 
 
+function transformDataCalendar(result) {
+  let schedules = [];
+  let colors_index = 0;
+  result.forEach(schedule => {
+    let events = [];
+    schedule.sections_list.forEach(section => {
+      const subjectCode = section.subject_code;
+      section.meeting_blocks.forEach(block => {
+        const dayIndex = block.day; // 0 = lunes, 1 = martes, etc.
+        const date = baseDates[dayIndex];
+        const start = `${date}T${block.begin.substring(0,8)}`; // "YYYY-MM-DDTHH:mm:ss"
+        const end = `${date}T${block.end.substring(0,8)}`;
+        events.push({ title: `${subjectCode}`, start: `${start}`, end: `${end}`, backgroundColor: cssColors[colors_index]});
+        console.log("Se agrego un bloque")
+      });
+      colors_index++;
+    });
+    colors_index = 0;
+    schedules.push(events);
+  });
+  return schedules
+}
+
+let allSchedules = [];
+let currentScheduleIndex = 0;
+
+function showCurrentSchedule() {
+  const events = allSchedules[currentScheduleIndex];
+  calendar.getEvents().forEach(event => event.remove());
+  events.forEach(event => calendar.addEvent(event));
+}
+
+
+
+document.getElementById('prev-schedule').addEventListener('click', function() {
+  if (currentScheduleIndex > 0) {
+    currentScheduleIndex--;
+    showCurrentSchedule();
+  }
+});
+
+document.getElementById('next-schedule').addEventListener('click', function() {
+  if (currentScheduleIndex < allSchedules.length - 1) {
+    currentScheduleIndex++;
+    showCurrentSchedule();
+  }
+});
 
 genScheduleBtn.addEventListener('click', function() {
   const payload = mapSubjectsForAPI(subjects);
@@ -65,10 +170,21 @@ genScheduleBtn.addEventListener('click', function() {
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify(payload)
   })
-  .then(response => response.json())
-  .then(result => console.log('Resultado: ', result))
+  .then(response => {
+    console.log(response)
+    return response.json();
+  })
+  .then(result => {
+    console.log(result)
+    allSchedules = transformDataCalendar(result)
+    currentScheduleIndex = 0;
+    showCurrentSchedule();
+  })
   .catch(error => console.error("Error", error));
 });
+
+
+
 
 const dropDownCard = document.getElementById('dropdown-card')
 
@@ -82,17 +198,11 @@ function closeModal() {
 blocksContainer.addEventListener('click', function(event){
   const clickedElement = event.target;
   if (clickedElement.classList.contains('delete-block-btn')) {
-    console.log("entro a al if de buton borrar")
     const blockCard = clickedElement.closest('.block-card')
-    console.log(`${blockCard}`)
     if(blockCard){
       const blockCardId = blockCard.id;
-      console.log("bloques")
-      console.log(newBlocks)
       newBlocks = newBlocks.filter(block => block.id !== parseInt(blockCardId));
       blockCard.remove();
-      console.log("bloques")
-      console.log(newBlocks)
     }
   } 
 });
@@ -123,11 +233,11 @@ addSectionForm.addEventListener('submit', function(event) {
   header.textContent = `Section  - Professor: ${professorName}`;
   sectionCard.appendChild(header)
 
-  console.log(subjects)
+  
   let subjectCard = currentSectionBtn.closest('.subject-card');
   const code = subjectCard.querySelector('span').textContent.replace(/[()]/g, '');
   const subject = subjects.find(sub => sub.code === code)
-  console.log(subject)
+  
   if(!subject){
     alert("No se encontro la materia")
     return;
@@ -140,7 +250,7 @@ addSectionForm.addEventListener('submit', function(event) {
   } 
   
   subject.sections.push(section);
-  console.log(subjects)
+  
 
   newBlocks = [];
   Array.from(blockCards).forEach(blockCard => {
@@ -222,7 +332,6 @@ function renderSubject(subject) {
     </div>
   `;
   subjectsList.appendChild(subjectCard);
-  console.log(subjectsList.children.length);
   subjectForm.reset();
  }
 
@@ -249,7 +358,7 @@ subjectsList.addEventListener('click', function(event) {
   }
 
   if (clickedElement.classList.contains('dropdown-btn')) {
-    console.log("Click en el boton dropdown")
+    
     const isHidden = dropDownCard.classList.contains('hidden');
     if (isHidden) {
       dropDownCard.classList.add('flex')
@@ -282,10 +391,6 @@ addBlockBtn.addEventListener('click', function(event) {
   const startTime = document.getElementById('start-time').value
   const endTime = document.getElementById('end-time').value
 
-  //revisar que begin sea menor a end.
-  console.log(`start-time: ${startTime}`)
-  console.log(`end-time: ${endTime}`)
-
   if (startTime > endTime){
     alert("start time has to be less than end time")
     return;
@@ -317,7 +422,7 @@ addBlockBtn.addEventListener('click', function(event) {
 
     currentBlock = currentBlock + 1
     blocksContainer.appendChild(blockCard)
-    console.log('Se hizo clic en el botón Add Block del modal!');
+   
 
     document.getElementById('day-select').value = '';
     document.getElementById('start-time').value = '';
@@ -326,27 +431,32 @@ addBlockBtn.addEventListener('click', function(event) {
   } 
 });
 
-
-
-
+let calendar;
 document.addEventListener('DOMContentLoaded', function() {
   var calendarEl = document.getElementById('calendar');
-  var calendar = new FullCalendar.Calendar(calendarEl, {
+  calendar = new FullCalendar.Calendar(calendarEl, {
     initialView: 'timeGridWeek',
     dayHeaderFormat: { weekday: 'long' },
     slotMinTime: "07:00:00",
     slotMaxTime: "22:00:00",
     allDaySlot: false,
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'timeGridWeek,timeGridDay'
+    },
     events: [
       // Puedes poner eventos de prueba aquí
-      { title: 'Clase de Matemáticas', start: '2025-08-12T10:00:00', end: '2025-08-12T12:00:00' },
-      { title: 'Clase de Física', start: '2025-08-13T13:00:00', end: '2025-08-13T14:30:00' }
+      { title: 'Clase de Matemáticas', start: '2025-08-24T10:00:00', end: '2025-08-12T12:00:00' },
+      { title: 'Clase de Física', start: '2025-08-13T13:00:00', end: '2025-08-13T15:00:00' }
     ]
   });
 
   calendar.render();
 });
 
+function changeSchedule(schedule){  
+    calendar.removeAllEvents();
+    calendar.addEventSource(schedule);
+}
 
-
-blocksContainer
