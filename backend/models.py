@@ -1,12 +1,17 @@
-from sqlmodel import SQLModel
+from sqlmodel import SQLModel, Field, Relationship
 from datetime import time
-from typing import ClassVar, Dict, Any
+from typing import Optional
 
 
-class Block(SQLModel):
+class Block(SQLModel, table=True):
+    id: int | None = Field(default=True, primary_key=True)
     begin: time
     end: time
     day: int
+    
+    section_id: int | None = Field(foreign_key="section.id")
+    section: Optional["Section"] | None = Relationship(back_populates="meeting_blocks")
+
 
     def __str__(self):
         return f"Day {self.day} | {self.begin.strftime('%H:%M')} - {self.end.strftime('%H:%M')}"
@@ -14,15 +19,17 @@ class Block(SQLModel):
     def __repr__(self):
         return self.__str__()
     
-    #model_config: ClassVar[Dict[str, Any]] = {
-    #    "arbitrary_types_allowed": True
-    #}
-
     
-class Section(SQLModel):    
+class Section(SQLModel, table=True):
+    id: int | None = Field(default=True, primary_key=True)    
     subject_code: str
     number: int 
-    meeting_blocks: list[Block]
+    meeting_blocks: list[Block] = Relationship(back_populates="section")
+
+    subject_id: int | None = Field(foreign_key="subject.id")
+    subject: Optional["Subject"] = Relationship(back_populates="sections")
+
+
 
     def has_conflict(self, new_blocks: list[Block]):
         for new_block in new_blocks:
@@ -43,10 +50,16 @@ class Section(SQLModel):
 
 
 
-class Subject(SQLModel):
+class Subject(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key= True)
     name: str | None
     code: str
-    sections: list[Section] 
+
+    owner_id: int = Field(foreign_key="user.id")
+
+    owner: Optional["User"] = Relationship(back_populates="subjects")
+    sections: list[Section] = Relationship(back_populates="subject")
+
 
     def __str__(self):
         sections_str = "\n  ".join(str(section) for section in self.sections)
@@ -54,6 +67,8 @@ class Subject(SQLModel):
 
     def __repr__(self):
         return self.__str__()
+
+
 
 class Schedule(SQLModel):
     sections_list: list[Section]
@@ -72,3 +87,29 @@ class Schedule(SQLModel):
     
 
 
+
+class User(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    username: str = Field(index=True, unique=True)
+    hashed_password: str
+    subjects: list[Subject] = Relationship(back_populates="owner")
+
+
+class Token(SQLModel):
+    access_token: str
+    token_type: str
+
+
+class TokenData(SQLModel):
+    username: str | None = None
+
+
+class UserRead(SQLModel):
+    id: int
+    username: str
+    subjects: list[Subject] = [] 
+
+
+class UserCreate(SQLModel):
+    username: str
+    password: str
