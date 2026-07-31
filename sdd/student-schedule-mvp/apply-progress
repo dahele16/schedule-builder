@@ -1,0 +1,66 @@
+# Apply Progress: student-schedule-mvp
+
+## Status
+
+- Mode: Standard
+- Delivery strategy: auto-chain (`stacked-to-main` for current orchestrated slice)
+- Current work unit: tasks 4.2-4.3 readiness signals and legacy isolation
+- Completed tasks: 12/12
+
+## Completed Tasks
+
+- [x] 1.1 RED: Add failing tests for env validation, readiness, and migration-backed DB startup in `backend/tests/test_config.py` and `backend/tests/test_health.py`.
+- [x] 1.2 GREEN: Implement `backend/config.py`, refactor `backend/database.py`/`backend/main.py`, add `backend/routers/health.py`, and create the Alembic baseline.
+- [x] 1.3 CI: Replace ad hoc startup checks with `pytest.ini` plus `.github/workflows/pr-ci.yml` using ephemeral Postgres.
+- [x] 2.1 RED: Add parser/ranking tests for supported paste grammar, malformed rows, no-conflict filtering, and stable ties.
+- [x] 2.2 GREEN: Implement `backend/parsing.py`, `backend/ranking.py`, `backend/schemas.py`, and update `backend/routers/schedules.py` to return ranked explanations.
+- [x] 2.3 Wire the React schedule flow with pasted-course preview and validation in the new frontend shell.
+- [x] 3.1 RED: Add OAuth/save ownership tests for anonymous generation, save-required login, and user isolation.
+- [x] 3.2 GREEN: Implement Google OAuth callback/state handling, session/cookie auth, and user-owned save/list APIs in backend routers/models.
+- [x] 3.3 Connect save CTA and auth state in `frontend/src/services/api.js`, `frontend/src/App.jsx`, and `frontend/src/components/ScheduleResults.jsx`.
+- [x] 4.1 Document Vercel frontend, Render API, env separation, and release checklist in `docs/deployment.md`, `.env.example`, `render.yaml`, and `vercel.json`.
+- [x] 4.2 Add readiness/health checks that surface DB connectivity and migration status without exposing secrets.
+- [x] 4.3 Remove or isolate legacy SQLite/static-JS paths only after the React + Postgres flow is verified.
+
+## Work Unit Evidence
+
+### Work Unit: 4.1 Deployment documentation and config
+
+| Evidence | Required value |
+|---|---|
+| Focused config parse command and exact result | `python -c "import json, pathlib, yaml; root=pathlib.Path('.'); json.loads((root/'vercel.json').read_text()); yaml.safe_load((root/'render.yaml').read_text()); print('deployment config parse ok')"` from repo root → exit 0; output `deployment config parse ok`. |
+| Frontend build command and exact result | `npm run build` from `frontend/` → exit 0; Vite v5.4.11 built successfully; 31 modules transformed; output `dist/index.html` 0.42 kB gzip 0.28 kB, `dist/assets/index-BoybSa9H.css` 14.88 kB gzip 3.41 kB, `dist/assets/index-DBi9FMDw.js` 156.17 kB gzip 50.10 kB; built in 1.78s. |
+| Slice regression command and exact result | `python -m pytest backend/tests/test_saved_schedules.py backend/tests/test_auth_google.py -q` from repo root → exit 0; `9 passed`; warnings: 148 FastAPI `asyncio.iscoroutinefunction` deprecation warnings and 9 Starlette TestClient per-request cookie deprecation warnings. |
+| Runtime harness command/scenario and exact result | N/A — task 4.1 is documentation/config only; deploy-time behavior is represented by Vercel/Render config parsing, Vite production build, and the release checklist. No live Vercel, Render, Neon, or Google OAuth deployment was created in this bounded apply phase. |
+| Rollback boundary | Revert only `docs/deployment.md`, `.env.example`, `render.yaml`, `vercel.json`, and task/apply-progress artifact updates to remove deployment readiness documentation/config without touching backend readiness behavior, OAuth/save APIs, frontend scheduling, task 4.2, or task 4.3. |
+
+## Implementation Notes
+
+- `docs/deployment.md` documents Vercel frontend and Render API targets, local/preview/production environment separation, required frontend/API variables, Google OAuth redirect URI setup, and a release checklist that blocks readiness when required frontend/API settings or database readiness are missing.
+- `.env.example` now provides non-secret local defaults and placeholders for API, database, Google OAuth, session-cookie, and `VITE_API_BASE_URL` configuration.
+- `render.yaml` defines a Render Web Service for `backend.main:app`, installs root requirements, runs Alembic before Uvicorn startup, uses `/ready` as the health check path, and marks deployment-specific values as Render-managed secrets or manually supplied environment values.
+- `vercel.json` defines a root-level Vercel configuration for the `frontend/` Vite build output and SPA rewrites.
+- At the time of the 4.1 work unit, `openspec/changes/student-schedule-mvp/tasks.md` and the Engram task artifact marked task 4.1 complete only; tasks 4.2 and 4.3 were intentionally left for this later bounded slice.
+
+### Work Unit: 4.2-4.3 Readiness signals and legacy isolation
+
+| Evidence | Required value |
+|---|---|
+| Focused readiness/auth regression command and exact result | `python -m pytest backend/tests/test_health.py backend/tests/test_config.py backend/tests/test_saved_schedules.py backend/tests/test_auth_google.py -q` from repo root → exit 0; `16 passed`; warnings: FastAPI `asyncio.iscoroutinefunction` deprecation warnings and Starlette TestClient per-request cookie deprecation warnings. |
+| Full backend test command and exact result | `python -m pytest -q` from repo root → exit 0; `29 passed`; warnings: FastAPI `asyncio.iscoroutinefunction` deprecation warnings and Starlette TestClient per-request cookie deprecation warnings. |
+| Frontend build command and exact result | `npm run build` from `frontend/` → exit 0; Vite v5.4.11 built successfully; 31 modules transformed; output `dist/index.html` 0.42 kB gzip 0.28 kB, `dist/assets/index-BvHcGBq2.css` 12.73 kB gzip 3.12 kB, `dist/assets/index-xAzWcazl.js` 156.17 kB gzip 50.10 kB; built in 926ms. |
+| Deployment config parse command and exact result | `python -c "import json, pathlib, yaml; root=pathlib.Path('.'); json.loads((root/'vercel.json').read_text()); yaml.safe_load((root/'render.yaml').read_text()); print('deployment config parse ok')"` from repo root → exit 0; output `deployment config parse ok`. |
+| Runtime harness command/scenario and exact result | N/A — no live Vercel, Render, Neon, or Google OAuth deployment was created in this bounded apply phase; readiness behavior was exercised through TestClient with migrated test database state, and the React production build verified the active Vite entrypoint after legacy static JS removal. |
+| Rollback boundary | Revert only `backend/routers/health.py`, `backend/tests/test_health.py`, `backend/config.py`, `docs/deployment.md`, `.gitignore`, deletion of `database.db`, deletion of `login.html`, deletion of `frontend/src/js/**`, and task/apply-progress artifact updates to restore the pre-4.2/4.3 state without touching saved-schedule APIs or the React scheduling flow. |
+
+## 4.2-4.3 Implementation Notes
+
+- `/ready` now reports a safe database status object with `connected`, `configured`, `dialect`, `driver`, and `persistent_required`, alongside migration `current_revision`, `head_revision`, and `up_to_date`; it does not include database URLs, hosts, usernames, passwords, OAuth values, session secrets, tokens, or cookies.
+- `docs/deployment.md` now documents the safe readiness payload and explicitly blocks release readiness if `/ready` exposes secrets or operational credentials.
+- `backend/config.py` uses `pydantic_settings.NoDecode` for `CORS_ORIGINS` so comma-separated environment values are parsed by the existing validator instead of being forced through JSON decoding.
+- The active React/Postgres-targeted flow was confirmed through backend tests, frontend Vite build, and deployment config parsing before removing legacy static-JS files.
+- Legacy static-JS entrypoints under `frontend/src/js/**`, root `login.html`, and the local `database.db` SQLite artifact were removed/isolated; local SQLite remains available only as a `.gitignore`d development fallback through `DATABASE_URL` defaults.
+
+## Remaining Tasks
+
+None — all planned tasks are complete.

@@ -1,0 +1,46 @@
+# Apply Progress: schedule-ux-recovery
+
+## Status
+
+- Mode: Standard
+- Artifact store: hybrid
+- Delivery strategy: auto-chain
+- Current work unit: Phase 3 / Work Unit 3 — Guided UX + verification
+- Completed tasks: 9/9
+- Engram merge status: Unable to read or update `sdd/schedule-ux-recovery/apply-progress` because no Engram MCP tools are available in this executor session. Filesystem hybrid progress was persisted here and OpenSpec tasks were updated.
+
+## Completed Tasks
+
+- [x] 1.1 Update `backend/config.py` to default CORS for `http://localhost:5173` and `http://127.0.0.1:5173`, and reject wildcard origins in preview/production.
+- [x] 1.2 Extend `backend/tests/test_config.py` for comma-separated CORS parsing, local Vite defaults, and preview/prod validation.
+- [x] 1.3 Update `docs/deployment.md` with exact `VITE_API_BASE_URL` / `CORS_ORIGINS` expectations and browser smoke prerequisites.
+- [x] 2.1 Update `frontend/src/services/api.js` to normalize the base URL and emit typed `ApiError` kinds for reachability, HTTP, and validation failures.
+- [x] 2.2 Refactor `frontend/src/App.jsx` to keep pasted edits, separate validation from request outcome, and gate generate until preview data is valid.
+- [x] 2.3 Wire retry/reset behavior so stale success data clears only on a fresh failure and the current request outcome stays visible.
+- [x] 3.1 Refresh `frontend/src/components/PasteInput.jsx` copy so step 1 clearly drives paste → preview.
+- [x] 3.2 Update `frontend/src/components/CoursePreview.jsx` with visible day/time labels, readable edit controls, inline validation hints, and disabled-generate guidance.
+- [x] 3.3 Update `frontend/src/components/ScheduleResults.jsx` to show persistent reachability/configuration guidance distinct from empty or validation states.
+- [x] 3.4 Verify backend config with `python backend/test.py`, verify frontend bundle with `npm run build` in `frontend/`, and capture browser smoke notes for the recovery flow.
+
+## Work Unit Evidence
+
+### Work Unit: 3.1-3.4 Guided UX + verification
+
+| Evidence | Required value |
+|---|---|
+| PDF-derived UI choices | Followed the PDF's dark, guided three-step intent: Step 1 emphasizes “Paste your courses” and preview before generation; Step 2 mirrors “Here's what we found — anything look off?” with editable day/start/end labels and validation; Results uses a persistent callout for API reachability/configuration rather than mixing it with no-results or validation copy. |
+| Backend smoke command and exact result | `python backend/test.py` from repo root → exit 1; `ModuleNotFoundError: No module named 'backend'`. Follow-up with explicit local module path: `$env:PYTHONPATH=(Get-Location).Path; python backend/test.py` from repo root → exit 0; output `Conflict in the day` and `Test passed: No schedules returned when there is a conflict.` |
+| Frontend build command and exact result | `npm run build` from `frontend/` → exit 0; Vite v5.4.11 built successfully; 31 modules transformed; output `dist/index.html` 0.42 kB gzip 0.28 kB, `dist/assets/index-CiFq9Tut.css` 13.42 kB gzip 3.22 kB, `dist/assets/index-RmqvG9bi.js` 160.11 kB gzip 51.34 kB; built in 1.67s. |
+| Browser smoke command/scenario and exact result | Attempted prerequisite check with `node -e "import('playwright').then(() => console.log('playwright available')).catch((error) => { console.error(error.code + ': ' + error.message); process.exit(1); })"` from `frontend/` → exit 1; `ERR_MODULE_NOT_FOUND: Cannot find package 'playwright'`. No browser automation harness is installed, so paste → preview → correction → generate and reachability-error behavior could not be honestly executed in-browser in this executor session. |
+| Rollback boundary | Revert only `frontend/src/components/PasteInput.jsx`, `frontend/src/components/CoursePreview.jsx`, `frontend/src/components/ScheduleResults.jsx`, the minimal `frontend/src/App.jsx` prop pass-through, and the `schedule-ux-recovery` task/progress artifacts to remove Work Unit 3 without touching backend CORS or API error contract work from prior units. |
+
+## Implementation Notes
+
+- `PasteInput` now tells users to paste one section per line, preview first, and then edit before the API call.
+- `CoursePreview` now exposes readable day names, visible Day/Start time/End time labels, per-meeting time hints, inline error hints, and disabled-generate guidance for missing preview or invalid fields.
+- `ScheduleResults` now renders reachability failures as a persistent API configuration callout with backend deployment, `VITE_API_BASE_URL`, CORS-origin checks, and the current API target when available.
+- `App.jsx` passes the existing `requestOutcome` metadata into `ScheduleResults` so the results component can distinguish reachability/configuration failures from empty results and validation states.
+
+## Remaining Tasks
+
+None — all planned `schedule-ux-recovery` tasks are complete, with the browser smoke limitation recorded.

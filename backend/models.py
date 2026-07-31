@@ -1,16 +1,20 @@
+from __future__ import annotations
+
 from sqlmodel import SQLModel, Field, Relationship
-from datetime import time
+from sqlalchemy import Column, JSON
+from sqlalchemy.orm import relationship
+from datetime import datetime, time, timezone
 from typing import Optional
 
 
 class Block(SQLModel, table=True):
-    id: int | None = Field(default=True, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     begin: time
     end: time
     day: int
     
     section_id: int | None = Field(foreign_key="section.id")
-    section: Optional["Section"] | None = Relationship(back_populates="meeting_blocks")
+    section: Optional["Section"] = Relationship(sa_relationship=relationship("Section", back_populates="meeting_blocks"))
 
 
     def __str__(self):
@@ -21,13 +25,13 @@ class Block(SQLModel, table=True):
     
     
 class Section(SQLModel, table=True):
-    id: int | None = Field(default=True, primary_key=True)    
+    id: int | None = Field(default=None, primary_key=True)    
     subject_code: str
     number: int 
-    meeting_blocks: list[Block] = Relationship(back_populates="section")
+    meeting_blocks: list[Block] = Relationship(sa_relationship=relationship("Block", back_populates="section"))
 
     subject_id: int | None = Field(foreign_key="subject.id")
-    subject: Optional["Subject"] = Relationship(back_populates="sections")
+    subject: Optional["Subject"] = Relationship(sa_relationship=relationship("Subject", back_populates="sections"))
 
 
 
@@ -57,8 +61,8 @@ class Subject(SQLModel, table=True):
 
     owner_id: int = Field(foreign_key="user.id")
 
-    owner: Optional["User"] = Relationship(back_populates="subjects")
-    sections: list[Section] = Relationship(back_populates="subject")
+    owner: Optional["User"] = Relationship(sa_relationship=relationship("User", back_populates="subjects"))
+    sections: list[Section] = Relationship(sa_relationship=relationship("Section", back_populates="subject"))
 
 
     def __str__(self):
@@ -92,7 +96,21 @@ class User(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     username: str = Field(index=True, unique=True)
     hashed_password: str
-    subjects: list[Subject] = Relationship(back_populates="owner")
+    google_sub: str | None = Field(default=None, index=True, unique=True)
+    email: str | None = Field(default=None, index=True)
+    display_name: str | None = None
+    subjects: list[Subject] = Relationship(sa_relationship=relationship("Subject", back_populates="owner"))
+    saved_schedules: list["SavedSchedule"] = Relationship(sa_relationship=relationship("SavedSchedule", back_populates="owner"))
+
+
+class SavedSchedule(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    name: str
+    payload: dict = Field(sa_column=Column(JSON, nullable=False))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    owner_id: int = Field(foreign_key="user.id", index=True)
+
+    owner: Optional[User] = Relationship(sa_relationship=relationship("User", back_populates="saved_schedules"))
 
 
 class Token(SQLModel):

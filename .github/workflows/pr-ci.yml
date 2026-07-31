@@ -1,0 +1,41 @@
+name: PR CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: schedule_builder
+          POSTGRES_PASSWORD: schedule_builder
+          POSTGRES_DB: schedule_builder_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql+psycopg://schedule_builder:schedule_builder@localhost:5432/schedule_builder_test
+      SECRET_KEY: ci-secret-key-with-more-than-thirty-two-characters
+      CORS_ORIGINS: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: python -m pip install -r backend/requirements.txt
+      - name: Run migrations
+        run: python -m alembic upgrade head
+      - name: Run backend tests
+        run: python -m pytest

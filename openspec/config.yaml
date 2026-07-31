@@ -1,0 +1,81 @@
+schema: spec-driven
+project: schedule-builder
+initialized: 2026-07-29
+artifact_store: hybrid
+
+context: |
+  Tech stack: Python FastAPI backend, SQLModel/SQLAlchemy models, SQLite database.db, static browser JavaScript frontend.
+  Frontend: ES modules, FullCalendar via CDN, Tailwind via browser CDN; no package.json/build pipeline detected.
+  Backend: FastAPI app exposes schedule generation and auth/user routers; dependencies are pinned in requirements.txt and backend/requirements.txt.
+  Architecture: backend package with routers, database/crud/auth/models/logic modules; frontend src/js components/services/utils/constants.
+  Testing: ad hoc backend/test.py exists, but no configured test runner, coverage, linter, type checker, or formatter was detected.
+  Product target: usable university schedule-builder product; product decisions remain pending formal SDD changes.
+
+strict_tdd: false
+
+testing:
+  detected: 2026-07-29
+  strict_tdd: false
+  reason: "No configured test runner was detected; backend/test.py is an ad hoc script, not a project test framework."
+  runner:
+    available: false
+    framework: null
+    command: null
+    notes: "Ad hoc smoke/unit check may be run with python backend/test.py after environment setup."
+  layers:
+    unit:
+      available: limited
+      tool: "ad hoc Python script"
+      command: "python backend/test.py"
+    integration:
+      available: false
+      tool: null
+      command: null
+    e2e:
+      available: false
+      tool: null
+      command: null
+  coverage:
+    available: false
+    command: null
+  quality:
+    linter:
+      available: false
+      command: null
+    type_checker:
+      available: false
+      command: null
+    formatter:
+      available: false
+      command: null
+
+rules:
+  proposal:
+    - Do not make product-scope decisions during initialization; capture intent and risks only.
+    - Include rollback plan for risky changes.
+    - Use ask-on-risk delivery: ask the user before decisions that alter scope, persistence, auth, data import, or external integrations.
+  specs:
+    - Use RFC 2119 keywords: MUST, SHALL, SHOULD, MAY.
+    - Use Given/When/Then scenarios.
+    - Keep manual/bulk course entry, preference-weighted ranking, and screenshot upload as separate capabilities unless a later proposal deliberately combines them.
+  design:
+    - Document architecture decisions with rationale and alternatives.
+    - Keep frontend, backend API, schedule-generation logic, and persistence boundaries explicit.
+    - Call out testing gaps before implementation design is approved.
+  tasks:
+    - Group by phase with hierarchical numbering.
+    - Keep tasks completable in one session when possible.
+    - Stay within the 800 changed-line review budget unless the user approves a split or larger review.
+  apply:
+    guidelines:
+      - Follow existing code patterns until a design explicitly changes them.
+      - Add or formalize tests before high-risk schedule-generation, parsing, auth, or data-persistence changes.
+    tdd: false
+    test_command: "python backend/test.py"
+  verify:
+    test_command: "python backend/test.py"
+    build_command: ""
+    coverage_threshold: 0
+  archive:
+    - Warn before merging destructive deltas.
+    - Sync accepted delta specs back into openspec/specs/ and persist the archive report to Engram in hybrid mode.

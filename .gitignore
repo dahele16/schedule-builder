@@ -18,3 +18,12 @@ __pycache__/
 # Archivos de sistema
 .DS_Store
 Thumbs.db
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+
+# Local database artifacts
+database.db
+*.sqlite
+*.sqlite3
